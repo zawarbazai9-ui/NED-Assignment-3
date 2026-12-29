@@ -36,8 +36,4 @@ streamlit run app.py
 
 The model artifact is generated locally by training and is intentionally not committed.
 
-## Grading and optional stretch
 
-The assignment rubric weights problem framing and data handling at 20%, pipeline and reproducibility at 20%, evaluation and error analysis at 20%, Streamlit integration at 15%, code and documentation at 10%, and responsible-use discussion at 15%.
-
-The optional `GridSearchCV` or K-Means stretch is not part of this Track A implementation. The assignment brief specifies a 10% deduction per day after the due date.
