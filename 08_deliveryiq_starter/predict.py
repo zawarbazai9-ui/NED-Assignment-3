@@ -14,7 +14,7 @@ import joblib
 import pandas as pd
 from pydantic import BaseModel, Field, ValidationError
 
-from pipeline import SAFE_FEATURES, add_domain_features
+from pipeline import DEFAULT_CUTOFF, SAFE_FEATURES, add_domain_features
 
 ROOT = Path(__file__).resolve().parent
 ARTIFACT_PATH = ROOT / "artifacts" / "deliveryiq_v1.joblib"
@@ -31,7 +31,7 @@ class OrderInput(BaseModel):
     is_peak_hour: int = Field(..., ge=0, le=1)
 
 
-def score_order(raw_order: dict, threshold: float = 0.35, model=None) -> dict:
+def score_order(raw_order: dict, threshold: float = DEFAULT_CUTOFF, model=None) -> dict:
     """Validate one checkout order with Pydantic and return late probability + warning flag."""
     valid = OrderInput(**raw_order)
     pipe = model if model is not None else joblib.load(ARTIFACT_PATH)
@@ -43,7 +43,7 @@ def score_order(raw_order: dict, threshold: float = 0.35, model=None) -> dict:
     }
 
 
-def score_csv(csv_path: Path, threshold: float = 0.35) -> pd.DataFrame:
+def score_csv(csv_path: Path, threshold: float = DEFAULT_CUTOFF) -> pd.DataFrame:
     """Batch-score a CSV, rejecting invalid rows cleanly instead of crashing."""
     pipe = joblib.load(ARTIFACT_PATH)
     df = pd.read_csv(csv_path)
@@ -67,6 +67,6 @@ def score_csv(csv_path: Path, threshold: float = 0.35) -> pd.DataFrame:
 if __name__ == "__main__":
     if not ARTIFACT_PATH.exists():
         raise FileNotFoundError("Run `python week3/day2/08_deliveryiq_starter/train.py` first.")
-    scored_df = score_csv(NEW_ORDERS_PATH, threshold=0.35)
+    scored_df = score_csv(NEW_ORDERS_PATH, threshold=DEFAULT_CUTOFF)
     print("=== Batch Inference Results (data/new_orders.csv) ===")
     print(scored_df.to_string(index=False))

@@ -21,6 +21,7 @@ NUMERIC_FEATURES = [
 CATEGORICAL_FEATURES = ["is_rainy", "is_peak_hour"]
 SAFE_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 TARGET_COL = "is_late"
+DEFAULT_CUTOFF = 0.35
 
 
 def add_domain_features(df: pd.DataFrame) -> pd.DataFrame:

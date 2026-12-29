@@ -23,7 +23,13 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
-from pipeline import SAFE_FEATURES, TARGET_COL, add_domain_features, build_pipeline
+from pipeline import (
+    DEFAULT_CUTOFF,
+    SAFE_FEATURES,
+    TARGET_COL,
+    add_domain_features,
+    build_pipeline,
+)
 
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "data" / "delivery_orders.csv"
@@ -64,10 +70,13 @@ def train_and_save() -> pd.DataFrame:
 
     for name, clf in candidates:
         pipe = build_pipeline(clf).fit(X_train, y_train)
-        val_preds = pipe.predict(X_val)
+        positive_class_index = list(pipe.classes_).index(1)
+        val_probs = pipe.predict_proba(X_val)[:, positive_class_index]
+        val_preds = (val_probs >= DEFAULT_CUTOFF).astype(int)
         val_f1 = f1_score(y_val, val_preds, zero_division=0)
         rows.append({
             "Model": name,
+            "Cutoff": DEFAULT_CUTOFF,
             "Val Precision": round(precision_score(y_val, val_preds, zero_division=0), 2),
             "Val Recall": round(recall_score(y_val, val_preds, zero_division=0), 2),
             "Val F1": round(val_f1, 2),
@@ -86,10 +95,13 @@ def train_and_save() -> pd.DataFrame:
         (name, clf) for name, clf in candidates
     )[best_name]
     best_pipe = build_pipeline(winner_model).fit(X_train_final, y_train_final)
-    test_preds = best_pipe.predict(X_test)
+    positive_class_index = list(best_pipe.classes_).index(1)
+    test_probs = best_pipe.predict_proba(X_test)[:, positive_class_index]
+    test_preds = (test_probs >= DEFAULT_CUTOFF).astype(int)
     tn, fp, fn, tp = confusion_matrix(y_test, test_preds).ravel()
 
     print("\n=== Sealed Test Set (read only after model selection) ===")
+    print(f"Metrics at chosen cutoff: {DEFAULT_CUTOFF:.2f}")
     print(f"Confusion matrix: TN={tn}, FP={fp}, FN={fn}, TP={tp}")
     print(
         "Test precision={:.3f}, recall={:.3f}, F1={:.3f}".format(
@@ -102,6 +114,7 @@ def train_and_save() -> pd.DataFrame:
     test_rows = X_test.copy()
     test_rows["actual_late"] = y_test
     test_rows["predicted_late"] = test_preds
+    test_rows["predicted_late_probability"] = test_probs
     fp_rows = test_rows[
         (test_rows["actual_late"] == 0) & (test_rows["predicted_late"] == 1)
     ]
@@ -121,7 +134,10 @@ def train_and_save() -> pd.DataFrame:
     scoreboard = pd.DataFrame(rows)
     print("=== DeliveryIQ Validation Scoreboard ===")
     print(scoreboard.to_string(index=False))
-    print(f"\nSaved winner ({best_name}, val F1={best_f1:.2f}) -> {ARTIFACT_PATH}")
+    print(
+        f"\nSaved winner ({best_name}, validation F1={best_f1:.2f} "
+        f"at cutoff={DEFAULT_CUTOFF:.2f}) -> {ARTIFACT_PATH}"
+    )
     return scoreboard
 
 

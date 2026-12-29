@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 from pydantic import ValidationError
 
+from pipeline import DEFAULT_CUTOFF
 from predict import ARTIFACT_PATH, score_order
 
 st.set_page_config(page_title="DeliveryIQ", layout="wide")
@@ -30,7 +31,13 @@ def load_model():
 
 
 model = load_model()
-threshold = st.slider("Warning probability cutoff (tune on validation!)", 0.10, 0.90, 0.35, 0.05)
+threshold = st.slider(
+    "Warning probability cutoff (tune on validation!)",
+    0.10,
+    0.90,
+    DEFAULT_CUTOFF,
+    0.05,
+)
 
 col1, col2, col3, col4, col5 = st.columns(5)
 with col1:

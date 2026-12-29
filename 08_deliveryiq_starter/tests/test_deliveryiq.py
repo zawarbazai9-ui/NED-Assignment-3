@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
@@ -32,3 +33,23 @@ def test_invalid_order_rejected():
         predict.score_order(
             {"distance_km": -5.0, "item_count": 2, "estimated_prep_mins": 10, "is_rainy": 0, "is_peak_hour": 0}
         )
+
+
+def test_warning_uses_selected_cutoff():
+    """Keep live scoring decisions tied to the configured operating cutoff."""
+    class FixedProbabilityModel:
+        def predict_proba(self, _features):
+            return np.array([[0.6, 0.4]])
+
+    order = {
+        "distance_km": 4.0,
+        "item_count": 2,
+        "estimated_prep_mins": 10,
+        "is_rainy": 0,
+        "is_peak_hour": 1,
+    }
+
+    assert predict.score_order(order, model=FixedProbabilityModel())["warn_late"]
+    assert not predict.score_order(
+        order, threshold=0.45, model=FixedProbabilityModel()
+    )["warn_late"]
